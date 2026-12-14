@@ -29,18 +29,7 @@ console.log("🔥 [custom-adventure.js] Loaded");
     console.log("[Adventure] Handler started on", location.href);
 
 
-    let SPEED_MULT = 1;
-    window.addEventListener("message", (event) => {
-        if (event.source !== window || event.origin !== location.origin || event.data?.type !== "lina-speed") return;
-        const speed = Number(event.data.speed);
-        if (!Number.isInteger(speed) || speed < 1 || speed > 15) return;
-        SPEED_MULT = Math.max(0.001, Math.pow(1.8, 5 - speed));
-        console.log("[Adventure] Speed updated → mult=" + SPEED_MULT.toFixed(3));
-    });
-    document.dispatchEvent(new Event("lina-speed-request"));
-
-
-    const sleep = (ms) => new Promise(r => setTimeout(r, Math.max(15, Math.round(ms * SPEED_MULT))));
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 
     let isExploreClicked = false;
