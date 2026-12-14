@@ -1199,8 +1199,17 @@ const humanDelay = (min, max) => sleep(rand(min, max));
           return;
         }
 
-        const upgradeResult = await tryUpgradeOneItem(analyzeBuildings, "building");
-        if (upgradeResult === "navigated" || upgradeResult === "stopped") return;
+        const greenBuildings = analyzeBuildings();
+        if (greenBuildings.length) {
+          greenBuildings.sort((a, b) => a.level - b.level);
+          const target = greenBuildings[0];
+          log(`🎯 Green upgrade first: slot ${target.id} (lvl ${target.level})`);
+          if (!isActive()) return;
+          stopWatchdog();
+          await navTo(`/build.php?id=${target.id}`);
+          return;
+        }
+        log("🟢 No green upgrades; checking buildable empty slots");
         
         // ─── منطق نهایی Dorf2 (قفل‌شده): یه اسکن = هر دو لیست ───
         const scan = scanDorf2Once();
