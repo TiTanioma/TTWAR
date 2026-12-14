@@ -178,6 +178,26 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
     );
   }
 
+  function getCachedNatarFarms() {
+    const raw = localStorage.getItem("lina_console_natar_farms");
+    if (!raw) return null;
+
+    let farms;
+    try {
+      farms = JSON.parse(raw);
+    } catch {
+      throw new Error("Saved Natar farm data is invalid. Extract the profile again.");
+    }
+
+    if (!Array.isArray(farms) || !farms.length || farms.some((farm) =>
+      !farm || typeof farm.name !== "string" ||
+      !/^-?\d+$/.test(String(farm.x)) || !/^-?\d+$/.test(String(farm.y))
+    )) {
+      throw new Error("Saved Natar farm data is invalid. Extract the profile again.");
+    }
+    return farms;
+  }
+
   async function runNatarInjection() {
     const previousUrl = localStorage.getItem("lina_farmlist_inject_prev_url") ||
       (location.hostname.includes("ttwars") ? "/resources" : "/dorf1.php");
@@ -187,10 +207,15 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
         throw new Error("The Natar profile must be on the current game server.");
       }
 
-      console.log("[FarmList] Fetching Natar profile:", profileUrl.href);
-      const response = await fetch(profileUrl.href, { credentials: "same-origin" });
-      if (!response.ok) throw new Error(`Natar profile request failed (${response.status}).`);
-      const farms = parseNatarFarms(await response.text());
+      let farms = getCachedNatarFarms();
+      if (farms) {
+        console.log(`[FarmList] Using ${farms.length} farms extracted from the rendered profile.`);
+      } else {
+        console.log("[FarmList] Fetching Natar profile:", profileUrl.href);
+        const response = await fetch(profileUrl.href, { credentials: "same-origin" });
+        if (!response.ok) throw new Error(`Natar profile request failed (${response.status}).`);
+        farms = parseNatarFarms(await response.text());
+      }
       const lists = getFarmLists();
       if (!lists.length) throw new Error("No farm lists were found on this page.");
       if (lists.length * 100 < farms.length) {
@@ -207,6 +232,7 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
           console.log(`[FarmList] Injected ${index + 1}/${farms.length}`);
         }
       }
+      localStorage.removeItem("lina_console_natar_farms");
       alert(`تزریق کامل شد: ${farms.length} فارم در ${lists.length} لیست.`);
     } catch (error) {
       console.error("[FarmList] Natar injection failed:", error);
