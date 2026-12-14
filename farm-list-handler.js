@@ -241,8 +241,12 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
         if (!response.ok) throw new Error(`Natar profile request failed (${response.status}).`);
         farms = parseNatarFarms(await response.text());
       }
-      const lists = getFarmLists();
-      if (!lists.length) throw new Error("No farm lists were found on this page.");
+      const lists = await waitFor(() => {
+        const farmLists = getFarmLists();
+        return farmLists.length ? farmLists : null;
+      }, 15000).catch(() => {
+        throw new Error("No farm lists appeared on the page. Make sure the Farm List tab is open and try again.");
+      });
       if (lists.length * 100 < farms.length) {
         throw new Error(`There are ${farms.length} farms but only ${lists.length} lists. Create at least ${Math.ceil(farms.length / 100)} lists, then retry.`);
       }
@@ -260,8 +264,9 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
       localStorage.removeItem("lina_console_natar_farms");
       alert(`تزریق کامل شد: ${farms.length} فارم در ${lists.length} لیست.`);
     } catch (error) {
+      const details = error instanceof Error ? (error.message || error.stack || error.name) : String(error);
       console.error("[FarmList] Natar injection failed:", error);
-      alert(`تزریق کامل نشد: ${error.message}`);
+      alert(`تزریق کامل نشد: ${details}`);
     } finally {
       localStorage.removeItem("lina_farmlist_inject_url");
       localStorage.removeItem("lina_farmlist_inject_prev_url");
