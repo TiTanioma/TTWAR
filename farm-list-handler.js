@@ -23,20 +23,7 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
     location.origin === requestedProfileUrl.origin &&
     location.pathname === requestedProfileUrl.pathname
   ) {
-    try {
-      const farms = extractNatarFarms(document);
-      localStorage.setItem("lina_console_natar_farms", JSON.stringify(farms));
-      console.log(`[FarmList] Extracted ${farms.length} farms from the current Natar profile.`);
-      window.location.href = "/build.php?tt=99&id=39";
-    } catch (error) {
-      const previousUrl = localStorage.getItem("lina_farmlist_inject_prev_url") || "/resources";
-      localStorage.removeItem("lina_farmlist_inject_requested");
-      localStorage.removeItem("lina_farmlist_inject_url");
-      localStorage.removeItem("lina_farmlist_inject_prev_url");
-      console.error("[FarmList] Could not extract the current Natar profile:", error);
-      alert(`استخراج از صفحه ناتار انجام نشد: ${error.message}`);
-      window.location.href = previousUrl;
-    }
+    runNatarProfileExtraction();
     return;
   }
 
@@ -56,14 +43,34 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
 
   console.log("[FarmList] 🎯 Activated on farm list page:", location.href);
 
-  async function waitFor(getValue, timeoutMs = 10000) {
+  async function waitFor(getValue, timeoutMs = 10000, timeoutMessage = "Timed out waiting for the farm-list page.") {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       const value = getValue();
       if (value) return value;
       await sleep(100);
     }
-    throw new Error("Timed out waiting for the farm-list page.");
+    throw new Error(timeoutMessage);
+  }
+
+  async function runNatarProfileExtraction() {
+    try {
+      const farms = await waitFor(() => {
+        const found = extractNatarFarms(document);
+        return found.length ? found : null;
+      }, 20000, "Timed out waiting for Farm villages to render on the Natar profile.");
+      localStorage.setItem("lina_console_natar_farms", JSON.stringify(farms));
+      console.log(`[FarmList] Extracted ${farms.length} farms from the current Natar profile.`);
+      window.location.href = "/build.php?tt=99&id=39";
+    } catch (error) {
+      const previousUrl = localStorage.getItem("lina_farmlist_inject_prev_url") || "/resources";
+      localStorage.removeItem("lina_farmlist_inject_requested");
+      localStorage.removeItem("lina_farmlist_inject_url");
+      localStorage.removeItem("lina_farmlist_inject_prev_url");
+      console.error("[FarmList] Could not extract the current Natar profile:", error);
+      alert(`استخراج از صفحه ناتار انجام نشد: ${error.message}`);
+      window.location.href = previousUrl;
+    }
   }
 
   function extractNatarFarms(profile) {
@@ -83,13 +90,14 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
       seen.add(key);
       farms.push({ name, x: coords[1], y: coords[2] });
     }
-    if (!farms.length) throw new Error("No Farm villages with coordinates were found on the Natar profile.");
     return farms;
   }
 
   function parseNatarFarms(html) {
     const profile = new DOMParser().parseFromString(html, "text/html");
-    return extractNatarFarms(profile);
+    const farms = extractNatarFarms(profile);
+    if (!farms.length) throw new Error("No Farm villages with coordinates were found on the Natar profile.");
+    return farms;
   }
 
   function getFarmLists() {
