@@ -172,7 +172,7 @@ func: (url) => {
 localStorage.setItem("lina_farmlist_inject_requested", "1");
 localStorage.setItem("lina_farmlist_inject_url", url);
 localStorage.setItem("lina_farmlist_inject_prev_url", location.href);
-window.location.href = "/build.php?tt=99&id=39";
+window.location.href = url;
 return true;
 }
 });

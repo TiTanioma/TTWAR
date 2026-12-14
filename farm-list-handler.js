@@ -11,9 +11,37 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
 
   const params = new URLSearchParams(location.search);
   const isFarmListPage = location.pathname.includes("/build.php") && params.get("tt") === "99";
+  const isInjectionRequested = localStorage.getItem("lina_farmlist_inject_requested") === "1";
+  const requestedProfileUrl = new URL(
+    localStorage.getItem("lina_farmlist_inject_url") || "",
+    location.origin
+  );
+
+  if (
+    isInjectionRequested &&
+    !isFarmListPage &&
+    location.origin === requestedProfileUrl.origin &&
+    location.pathname === requestedProfileUrl.pathname
+  ) {
+    try {
+      const farms = extractNatarFarms(document);
+      localStorage.setItem("lina_console_natar_farms", JSON.stringify(farms));
+      console.log(`[FarmList] Extracted ${farms.length} farms from the current Natar profile.`);
+      window.location.href = "/build.php?tt=99&id=39";
+    } catch (error) {
+      const previousUrl = localStorage.getItem("lina_farmlist_inject_prev_url") || "/resources";
+      localStorage.removeItem("lina_farmlist_inject_requested");
+      localStorage.removeItem("lina_farmlist_inject_url");
+      localStorage.removeItem("lina_farmlist_inject_prev_url");
+      console.error("[FarmList] Could not extract the current Natar profile:", error);
+      alert(`استخراج از صفحه ناتار انجام نشد: ${error.message}`);
+      window.location.href = previousUrl;
+    }
+    return;
+  }
+
   if (!isFarmListPage) return;
 
-  const isInjectionRequested = localStorage.getItem("lina_farmlist_inject_requested") === "1";
   if (isInjectionRequested) {
     localStorage.removeItem("lina_farmlist_inject_requested");
     runNatarInjection();
@@ -38,8 +66,7 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
     throw new Error("Timed out waiting for the farm-list page.");
   }
 
-  function parseNatarFarms(html) {
-    const profile = new DOMParser().parseFromString(html, "text/html");
+  function extractNatarFarms(profile) {
     const farms = [];
     const seen = new Set();
     for (const row of profile.querySelectorAll("tr")) {
@@ -58,6 +85,11 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
     }
     if (!farms.length) throw new Error("No Farm villages with coordinates were found on the Natar profile.");
     return farms;
+  }
+
+  function parseNatarFarms(html) {
+    const profile = new DOMParser().parseFromString(html, "text/html");
+    return extractNatarFarms(profile);
   }
 
   function getFarmLists() {
