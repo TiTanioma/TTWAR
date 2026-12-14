@@ -30,24 +30,14 @@ console.log("🔥 [custom-adventure.js] Loaded");
 
 
     let SPEED_MULT = 1;
-    try {
-        const r = await chrome.storage?.local?.get?.(["botSpeed"]);
-        if (r && typeof r.botSpeed === "number") {
-            SPEED_MULT = Math.max(0.01, Math.pow(1.5, 5 - r.botSpeed));
-            console.log("[Adventure] Speed init: mult=" + SPEED_MULT.toFixed(3));
-        }
-    } catch (e) {}
-
-
-    // Live speed listener
-    try {
-        chrome.storage?.onChanged?.addListener?.((changes) => {
-            if (typeof changes?.botSpeed?.newValue === "number") {
-                SPEED_MULT = Math.max(0.01, Math.pow(1.5, 5 - changes.botSpeed.newValue));
-                console.log("[Adventure] Speed updated → mult=" + SPEED_MULT.toFixed(3));
-            }
-        });
-    } catch (e) {}
+    window.addEventListener("message", (event) => {
+        if (event.source !== window || event.origin !== location.origin || event.data?.type !== "lina-speed") return;
+        const speed = Number(event.data.speed);
+        if (!Number.isInteger(speed) || speed < 1 || speed > 15) return;
+        SPEED_MULT = Math.max(0.001, Math.pow(1.8, 5 - speed));
+        console.log("[Adventure] Speed updated → mult=" + SPEED_MULT.toFixed(3));
+    });
+    document.dispatchEvent(new Event("lina-speed-request"));
 
 
     const sleep = (ms) => new Promise(r => setTimeout(r, Math.max(15, Math.round(ms * SPEED_MULT))));

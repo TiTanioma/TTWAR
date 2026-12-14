@@ -32,28 +32,16 @@ const humanDelay = (min, max) => sleep(rand(min, max));
   console.log("[LinaBot] Combined bot v4.0 - Fast Upgrade Only");
 
 
-  // Speed Listener
-  (async () => {
-    try {
-      const r = await chrome.storage?.local?.get?.(["botSpeed"]);
-      if (typeof r?.botSpeed === "number") {
-        SPEED = r.botSpeed;
-        recalcSpeed();
-        log(`⚡ Speed init: ${SPEED_MULT.toFixed(3)})`);
-      }
-    } catch (e) {}
-  })();
-
-
-  try {
-    document.addEventListener("lina-speed", (ev) => { const v = ev.detail && ev.detail.speed; if (typeof v === "number" && v >= 1 && v <= 15) { SPEED = v; recalcSpeed(); try { localStorage.setItem("lina_bot_speed", String(v)); } catch (e) {} log(`⚡ Speed changed to ${SPEED} (x$${SPEED_MULT.toFixed(3)})`); } });
-      
-        
-        recalcSpeed();
-        log(`⚡ Speed`); if (true) { // ${SPEED_MULT.toFixed(3)})`);
-      }
-    
-  } catch (e) {}
+  window.addEventListener("message", (event) => {
+    if (event.source !== window || event.origin !== location.origin || event.data?.type !== "lina-speed") return;
+    const value = Number(event.data.speed);
+    if (!Number.isInteger(value) || value < 1 || value > 15 || value === SPEED) return;
+    SPEED = value;
+    recalcSpeed();
+    localStorage.setItem("lina_bot_speed", String(value));
+    log(`⚡ Speed changed to ${SPEED} (×${SPEED_MULT.toFixed(3)})`);
+  });
+  document.dispatchEvent(new Event("lina-speed-request"));
 
 
   // ─── Constants ───

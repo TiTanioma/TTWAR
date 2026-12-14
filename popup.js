@@ -16,7 +16,7 @@ console.log("[Popup] initPopup started");
 if (!serverInput || !statusBox || !logs || !list || !speedSlider) { console.error("[Popup] Missing DOM elements"); return; }
 const SPEED_DESCS = { 1: "خیلی کند", 2: "کند", 3: "نسبتا کند", 4: "کمی کند", 5: "متعادل پایین", 6: "متعادل", 7: "متعادل بالا (پیش فرض)", 8: "سریع", 9: "خیلی سریع", 10: "حداکثر", 11: "فوق سریع", 12: "دیوانه", 13: "حالت هجومی", 14: "انفجاری", 15: "حداکثر مطلق" };
 function speedMultiplier(speed) { return Math.max(0.001, Math.pow(1.8, 5 - speed)); }
-function updateSpeedUI(val) { if (speedValue) speedValue.textContent = val; if (speedDesc) speedDesc.textContent = SPEED_DESCS[val] || "-"; if (speedHint) speedHint.textContent = "تاخیرها x " + speedMultiplier(val).toFixed(3); }
+function updateSpeedUI(val) { if (speedValue) speedValue.textContent = val; if (speedDesc) speedDesc.textContent = SPEED_DESCS[val] || "-"; if (speedHint) speedHint.textContent = "تاخیرها × " + speedMultiplier(val).toFixed(3); speedSlider.style.setProperty("--speed-progress", ((val - 1) / 14 * 100) + "%"); }
 function logLine(t) { try { const d = new Date().toLocaleTimeString("fa-IR"); logs.insertAdjacentHTML("afterbegin", "<div>[" + d + "] " + t + "</div>"); } catch (e) {} }
 const stored = await chrome.storage.local.get(["serverUrl", "villages", "botSpeed"]);
 if (stored.serverUrl) serverInput.value = stored.serverUrl;
@@ -30,15 +30,23 @@ const val = parseInt(speedSlider.value);
 updateSpeedUI(val);
 console.log("[Popup] slider input: " + val);
 clearTimeout(_speedWriteTimer);
-_speedWriteTimer = setTimeout(() => { chrome.storage.local.set({ botSpeed: val }); }, 200);
+_speedWriteTimer = setTimeout(async () => {
+try { await chrome.storage.local.set({ botSpeed: val }); }
+catch (e) { console.error("[Popup] speed save error:", e); statusBox.textContent = "خطا در ذخیره سرعت: " + e.message; }
+}, 200);
 });
 speedSlider.addEventListener("change", async () => {
 clearTimeout(_speedWriteTimer);
 const val = parseInt(speedSlider.value);
+try {
 await chrome.storage.local.set({ botSpeed: val });
 console.log("[Popup] slider change saved: " + val);
 if (statusBox) statusBox.textContent = "سرعت: " + val;
 logLine("سرعت روی " + val);
+} catch (e) {
+console.error("[Popup] speed save error:", e);
+if (statusBox) statusBox.textContent = "خطا در ذخیره سرعت: " + e.message;
+}
 });
 async function renderVillages(vs) {
 list.innerHTML = "";
