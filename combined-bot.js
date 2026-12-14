@@ -404,6 +404,7 @@ const humanDelay = (min, max) => sleep(rand(min, max));
   }
   function clickCategoryTab(cat){
     cat = Number(cat);
+    if (new URLSearchParams(location.search).get("category") === String(cat)) return false;
     const names = {1:["infrastructure","زیرساخت","infra"], 2:["military","نظامی","milit"], 3:["resources","منابع","resource"]};
     const wants = names[cat] || [];
     const all = [...document.querySelectorAll('a, button, li, div, span')];
@@ -850,11 +851,11 @@ const humanDelay = (min, max) => sleep(rand(min, max));
       while (Date.now() - pStart < 6000) {
         if (!isActive()) return "stopped";
         const cat = getCategoryForGid(pending.gid);
-        constructBtn = (String(pending.slot) === "40") ? findAnyConstructButton() : findConstructButtonByName(pendingName);
+        constructBtn = (String(pending.slot) === "40") ? findAnyConstructButton() : (findConstructButton(pending.gid) || findConstructButtonByName(pendingName));
         if (constructBtn) break;
         if (cat && !triedCatClick) { triedCatClick = true; clickCategoryTab(cat); }
         await sleep(300);
-        constructBtn = (String(pending.slot) === "40") ? findAnyConstructButton() : findConstructButtonByName(pendingName);
+        constructBtn = (String(pending.slot) === "40") ? findAnyConstructButton() : (findConstructButton(pending.gid) || findConstructButtonByName(pendingName));
         // ⛔ ممنوع: هیچ‌وقت findUpgradeButton / دکمه سبز صفحه رو به‌عنوان fallback نزن!
         // اون دکمه، دکمه اولین ساختمون لیست کتگوریه (مثلاً Stable / Cranny / Embassy) نه ساختمونی که pending می‌گه.
         // اگه دکمه دقیق پیدا نشد -> null -> بات اسلات رو رد می‌کنه، نه اینکه ساختمون اشتباه بسازه.
