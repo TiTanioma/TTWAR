@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <title>ربات لینا</title>
+  <link rel="stylesheet" href="popup.css"/>
+</head>
+<body>
+  <header>
+    <div class="header-glow"></div>
+    <div class="logo">🏛️ ربات لینا</div>
+    <div class="sub">آپگرید خودکار منابع و ساختمان‌ها</div>
+    <div class="version-badge">v3.2 Speed-Control</div>
+  </header>
+  <main>
+    <div class="card">
+      <label class="label">🌍 آدرس سرور تراوین</label>
+      <div class="input-row">
+        <input id="serverUrl" class="input" placeholder="https://ts50.x5.international.travian.com"/>
+        <button id="saveServer" class="btn success">💾 ذخیره</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ سرعت کل ربات</div>
+      <div class="speed-control">
+        <span class="speed-emoji">🐢</span>
+        <input type="range" id="speedSlider" min="1" max="15" step="1" value="7" class="speed-slider"/>
+        <span class="speed-emoji">🐇</span>
+      </div>
+      <div class="speed-info">
+        <span class="speed-badge" id="speedValue">7</span>
+        <span class="speed-desc" id="speedDesc">متعادل بالا (پیش‌فرض)</span>
+      </div>
+      <div class="speed-hint" id="speedHint">تأخیرها × 1.00 — روی آپگرید، منابع، ساختمان‌ها و ماجراجویی اثر می‌کند</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🚜 Farm List Auto-Start</div>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <label class="switch">
+          <input type="checkbox" id="farmListToggle">
+          <span class="slider-round"></span>
+        </label>
+        <span id="farmListStatus" style="font-size:12px;color:#9a8a55">غیرفعال</span>
+        <span id="farmListNextRun" style="font-size:10px;color:#6a5a30;margin-right:auto;direction:rtl">—</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <label class="label">حداقل (دقیقه)</label>
+          <input type="number" id="farmListMin" class="input ltr" dir="ltr" value="2" min="1" max="60">
+        </div>
+        <div>
+          <label class="label">حداکثر (دقیقه)</label>
+          <input type="number" id="farmListMax" class="input ltr" dir="ltr" value="3" min="1" max="60">
+        </div>
+      </div>
+      <button id="farmListRunNowBtn" class="btn" style="margin-top:8px;width:100%">⚡ اجرای فوری</button>
+    </div>
+    <div class="grid">
+      <button id="refresh" class="btn">📋 بروزرسانی</button>
+      <button id="start" class="btn success">▶️ شروع</button>
+      <button id="stop" class="btn danger">⏸️ توقف</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏘️ دهکده‌ها</div>
+      <div id="villagesList" class="villages"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📡 وضعیت ربات</div>
+      <div id="statusBox" class="status">در انتظار شروع...</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧾 گزارش فعالیت</div>
+      <div id="logs" class="logs"></div>
+    </div>
+  </main>
+  <footer>© LinaBot v3.2 - Upgrade Only + Green Filter + Speed Control</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
