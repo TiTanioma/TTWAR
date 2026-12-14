@@ -292,3 +292,201 @@ footer {
 .slider-round:before{position:absolute;content:"";height:16px;width:16px;left:3px;bottom:3px;background:#7a6a40;transition:0.3s;border-radius:50%}
 .switch input:checked + .slider-round{background:linear-gradient(135deg,#2a3a14,#4a7a20);border-color:#6ab030}
 .switch input:checked + .slider-round:before{transform:translateX(20px);background:#a0d060;box-shadow:0 0 8px rgba(160,208,96,0.6)}
+
+html, body {
+  background: #f3f6fb;
+  color: #1d2939;
+  font-size: 13px;
+}
+
+header {
+  padding: 20px 16px 18px;
+  background: linear-gradient(135deg, #17243b 0%, #263f66 100%);
+  border-bottom: 0;
+}
+
+.header-glow {
+  background: radial-gradient(ellipse, rgba(125, 170, 255, 0.22) 0%, transparent 70%);
+}
+
+.logo {
+  color: #fff;
+  text-shadow: none;
+}
+
+.sub { color: #c1cde0; }
+
+.version-badge {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #e3ecff;
+  letter-spacing: 0;
+}
+
+main { gap: 10px; }
+
+.card {
+  background: #fff;
+  border-color: #e4e9f1;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(28, 45, 75, 0.045);
+}
+
+.card::before { background: none; }
+
+.card-title {
+  color: #344b6b;
+  border-bottom-color: #edf0f5;
+}
+
+.label { color: #52647e; }
+
+.input {
+  background: #f8fafd;
+  border-color: #dce3ed;
+  color: #1d2939;
+}
+
+.input:focus {
+  border-color: #668bd0;
+  box-shadow: 0 0 0 3px rgba(76, 119, 190, 0.14);
+}
+
+.input::placeholder { color: #98a5b7; }
+
+.btn {
+  background: #f7f9fc;
+  border-color: #dce3ed;
+  color: #344b6b;
+}
+
+.btn:hover {
+  background: #edf3fc;
+  border-color: #9ab2db;
+  color: #233f6c;
+  box-shadow: 0 4px 10px rgba(46, 83, 140, 0.12);
+}
+
+.btn.success {
+  background: #eaf6ef;
+  border-color: #a9d8b8;
+  color: #287348;
+}
+
+.btn.success:hover {
+  background: #dff1e6;
+  border-color: #79bf91;
+  color: #1c6039;
+}
+
+.btn.danger {
+  background: #fff0ef;
+  border-color: #f0c1bd;
+  color: #a63e38;
+}
+
+.btn.danger:hover {
+  background: #ffe5e3;
+  border-color: #df9690;
+  color: #8f2f2a;
+}
+
+.speed-emoji { filter: none; }
+
+.speed-slider,
+.speed-slider::-moz-range-track {
+  background: linear-gradient(90deg, #7cb994 0%, #8fa9d8 55%, #d89c96 100%);
+}
+
+.speed-slider::-webkit-slider-thumb {
+  background: #fff;
+  border-color: #6988bd;
+  box-shadow: 0 1px 5px rgba(31, 52, 86, 0.28);
+}
+
+.speed-slider::-webkit-slider-thumb:hover {
+  box-shadow: 0 2px 8px rgba(31, 52, 86, 0.32);
+}
+
+.speed-slider::-moz-range-thumb {
+  background: #fff;
+  border-color: #6988bd;
+  box-shadow: 0 1px 5px rgba(31, 52, 86, 0.28);
+}
+
+.speed-badge {
+  background: #edf3fc;
+  border-color: #d0ddf1;
+  color: #345b96;
+  text-shadow: none;
+}
+
+.speed-desc { color: #465a77; }
+.speed-hint { color: #718198; }
+
+.villages::-webkit-scrollbar-thumb,
+.logs::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+.villageCard {
+  background: #f8fafd;
+  border-color: #e3e9f2;
+  color: #344b6b;
+}
+
+.villageCard .id { color: #718198; }
+
+.villageCard select {
+  border: 1px solid #dce3ed;
+  border-radius: 6px;
+  background: #fff;
+  color: #344b6b;
+  font-family: inherit;
+}
+
+.status {
+  background: #f6f9fe;
+  border-color: #e1e9f5;
+  color: #344b6b;
+}
+
+.logs {
+  background: #17243b;
+  border-color: #17243b;
+  color: #c6e7d2;
+}
+
+.logs div + div { border-top-color: rgba(255, 255, 255, 0.08); }
+
+footer {
+  color: #7d8ba0;
+  border-top-color: #e2e8f0;
+}
+
+#farmListStatus { color: #52647e !important; }
+#farmListNextRun { color: #718198 !important; }
+
+.slider-round {
+  background: #e7ecf3;
+  border-color: #d4dce8;
+}
+
+.slider-round:before { background: #8493a8; }
+
+.switch input:checked + .slider-round {
+  background: #dff1e6;
+  border-color: #8bc59e;
+}
+
+.switch input:checked + .slider-round:before {
+  background: #368b58;
+  box-shadow: 0 0 6px rgba(54, 139, 88, 0.3);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #668bd0;
+  outline-offset: 2px;
+}
