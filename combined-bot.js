@@ -920,7 +920,9 @@ const humanDelay = (min, max) => sleep(rand(min, max));
     const slotId = currentUrl.searchParams.get("id");
     const vid = getCurrentVillageId();
     if (slotId && vid) {
-      localStorage.setItem(`skip_slot_$${vid}_${slotId}`, (Date.now() + 10000).toString());
+      const skipUntil = (Date.now() + 10000).toString();
+      localStorage.setItem(`skip_slot_${vid}_${slotId}`, skipUntil);
+      localStorage.setItem(`skip_slot_$${vid}_${slotId}`, skipUntil);
     }
     
     btn.click();
@@ -1187,6 +1189,9 @@ const humanDelay = (min, max) => sleep(rand(min, max));
           goNextVillage();
           return;
         }
+
+        const upgradeResult = await tryUpgradeOneItem(analyzeBuildings, "building");
+        if (upgradeResult === "navigated" || upgradeResult === "stopped") return;
         
         // ─── منطق نهایی Dorf2 (قفل‌شده): یه اسکن = هر دو لیست ───
         const scan = scanDorf2Once();
@@ -1208,11 +1213,7 @@ const humanDelay = (min, max) => sleep(rand(min, max));
           await navTo(`/build.php?id=${target.id}`);
           return;
         }
-        // نه قابل ساخت، نه قفل‌گشا -> بذار منطق قدیمی آپگرید (tryUpgradeOneItem) تصمیم بگیره
-        const result = await tryUpgradeOneItem(analyzeBuildings, "building");
-        if (result === "navigated" || result === "stopped") return;
-        
-        // اگر هیچ ساختمانی نبود برو دهکده بعد
+        // اگر هیچ آپگرید سبز یا اسلات خالیِ قابل‌ساختی نبود، برو دهکده بعد.
         goNextVillage();
         return;
       }
