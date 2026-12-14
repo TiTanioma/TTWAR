@@ -111,7 +111,8 @@ const farmListNextRun = document.getElementById("farmListNextRun");
 const farmListMin = document.getElementById("farmListMin");
 const farmListMax = document.getElementById("farmListMax");
 const farmListRunNowBtn = document.getElementById("farmListRunNowBtn");
-async function loadFarmListSettings() { try { const cfg = await chrome.storage.local.get(["farmListEnabled", "farmListMinMin", "farmListMaxMin"]); if (farmListToggle) farmListToggle.checked = !!cfg.farmListEnabled; if (farmListStatus) farmListStatus.textContent = cfg.farmListEnabled ? "فعال" : "غیرفعال"; if (farmListMin) farmListMin.value = cfg.farmListMinMin || 2; if (farmListMax) farmListMax.value = cfg.farmListMaxMin || 3; } catch (e) { console.error("[Popup] farm list settings error:", e); } }
+const farmNatarUrl = document.getElementById("farmNatarUrl");
+async function loadFarmListSettings() { try { const cfg = await chrome.storage.local.get(["farmListEnabled", "farmListMinMin", "farmListMaxMin", "farmNatarUrl"]); if (farmListToggle) farmListToggle.checked = !!cfg.farmListEnabled; if (farmListStatus) farmListStatus.textContent = cfg.farmListEnabled ? "فعال" : "غیرفعال"; if (farmListMin) farmListMin.value = cfg.farmListMinMin || 2; if (farmListMax) farmListMax.value = cfg.farmListMaxMin || 3; if (farmNatarUrl) farmNatarUrl.value = cfg.farmNatarUrl || ""; } catch (e) { console.error("[Popup] farm list settings error:", e); } }
 function getFarmListRange() {
 const min = Math.min(60, Math.max(1, Number.parseInt(farmListMin?.value, 10) || 2));
 const max = Math.min(60, Math.max(min, Number.parseInt(farmListMax?.value, 10) || 3));
@@ -143,6 +144,13 @@ input.addEventListener("change", () => {
 saveFarmListSettings().catch(() => {});
 });
 }
+if (farmNatarUrl) farmNatarUrl.addEventListener("change", async () => {
+try {
+await chrome.storage.local.set({ farmNatarUrl: farmNatarUrl.value.trim() });
+} catch (e) {
+console.error("[Popup] Natar farm URL save error:", e);
+}
+});
 if (farmListRunNowBtn) farmListRunNowBtn.addEventListener("click", async () => { console.log("[Popup] farmListRunNow clicked"); try { await saveFarmListSettings(); const tabs = await chrome.tabs.query({ active: true, currentWindow: true }); if (!tabs.length) return; const r = await chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: "MAIN", func: () => { localStorage.setItem("lina_farmlist_force_run", "1"); localStorage.removeItem("lina_manual_stop"); localStorage.removeItem("lina_stop_now"); if (window.CombinedBot && window.CombinedBot.startCycle) { window.CombinedBot.startCycle(); return true; } return false; } }); console.log("[Popup] farm list start result:", r[0]?.result); } catch (e) { console.error("[Popup] farm list start error:", e); } });
 await loadFarmListSettings();
 console.log("[Popup] initPopup done - buttons wired");

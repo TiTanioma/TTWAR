@@ -45,6 +45,10 @@
         <span id="farmListStatus" style="font-size:12px;color:#9a8a55">غیرفعال</span>
         <span id="farmListNextRun" style="font-size:10px;color:#6a5a30;margin-right:auto;direction:rtl">—</span>
       </div>
+      <div class="farm-natar-field">
+        <label class="label" for="farmNatarUrl">آدرس صفحه ناتارهای فارم</label>
+        <input type="url" id="farmNatarUrl" class="input" dir="ltr" placeholder="https://..." autocomplete="off">
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div>
           <label class="label">حداقل (دقیقه)</label>
@@ -56,6 +60,7 @@
         </div>
       </div>
       <button id="farmListRunNowBtn" class="btn" style="margin-top:8px;width:100%">⚡ اجرای فوری</button>
+      <button id="farmNatarInjectBtn" class="btn farm-natar-inject" type="button" disabled title="عملکرد این دکمه بعداً تنظیم می‌شود">🚜 تزریق فارم‌ها به فارم‌لیست‌ها از صفحه ناتار</button>
     </div>
     <div class="grid">
       <button id="refresh" class="btn">📋 بروزرسانی</button>

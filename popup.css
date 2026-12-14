@@ -438,6 +438,22 @@ footer {
 #farmListStatus { color: #52647e !important; }
 #farmListNextRun { color: #718198 !important; }
 
+.farm-natar-field { margin-bottom: 10px; }
+.farm-natar-field .input { width: 100%; }
+.farm-natar-inject {
+  width: 100%;
+  margin-top: 8px;
+  white-space: normal;
+}
+.farm-natar-inject:disabled {
+  background: #f3f5f8;
+  border-color: #e0e5ec;
+  color: #8995a5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
 .speed-slider::-moz-range-track {
   height: 6px;
   border-radius: 3px;
