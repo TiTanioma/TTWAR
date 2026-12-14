@@ -138,78 +138,6 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
     console.log(`[FarmList] Cleared ${list.name}`);
   }
 
-  function setFieldValue(field, value) {
-    const prototype = field instanceof HTMLSelectElement
-      ? HTMLSelectElement.prototype
-      : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(prototype, "value").set;
-    setter.call(field, value);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-    field.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
-  function getFarmListOption(select, list) {
-    const options = Array.from(select.options).filter((option) => !option.disabled && option.value);
-    const listId = String(list.id);
-    const normalize = (value) => value
-      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLocaleLowerCase();
-    return options.find((option) => option.value === listId) ||
-      options.find((option) => normalize(option.textContent) === normalize(list.name));
-  }
-
-  async function addFarmToList(list, farm) {
-    await expandFarmList(list);
-    let wrapper = getFarmListWrapper(list.id);
-    const addTarget = wrapper?.querySelector("td.addTarget a:not(.disabled)");
-    if (!addTarget) throw new Error(`No free target slot is available in "${list.name}".`);
-    addTarget.click();
-
-    const form = await waitFor(() => document.querySelector("#farmListTargetForm"));
-    const listSelector = form.querySelector('select[name="listId"]');
-    const xField = form.querySelector('input[name="x"]');
-    const yField = form.querySelector('input[name="y"]');
-    const saveButton = form.querySelector("button.save");
-    if (!listSelector || !xField || !yField || !saveButton) {
-      throw new Error("The Add target form does not match the expected fields.");
-    }
-
-    await waitFor(() =>
-      Array.from(listSelector.options).some((option) => !option.disabled && option.value),
-      15000
-    ).catch(() => {
-      throw new Error("The Add target form did not load its farm-list options.");
-    });
-
-    const listOption = getFarmListOption(listSelector, list);
-    if (!listOption) {
-      const availableLists = Array.from(listSelector.options)
-        .map((option) => `${option.textContent.trim()} (${option.value})`)
-        .join(", ");
-      throw new Error(`Could not match "${list.name}" to an Add target list. Available: ${availableLists || "none"}.`);
-    }
-
-    setFieldValue(listSelector, listOption.value);
-    setFieldValue(xField, farm.x);
-    setFieldValue(yField, farm.y);
-
-    await waitFor(() =>
-      listSelector.value === listOption.value &&
-      xField.value === String(farm.x) &&
-      yField.value === String(farm.y) &&
-      !saveButton.disabled
-    );
-    const countBefore = getFarmTargetCount(wrapper);
-    saveButton.click();
-    await waitFor(() =>
-      !document.querySelector("#farmListTargetForm") &&
-      (wrapper = getFarmListWrapper(list.id)) && getFarmTargetCount(wrapper) === countBefore + 1,
-      15000
-    );
-  }
-
   function getCachedNatarFarms() {
     const raw = localStorage.getItem("lina_console_natar_farms");
     if (!raw) return null;
@@ -233,6 +161,7 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
   async function runNatarInjection() {
     const previousUrl = localStorage.getItem("lina_farmlist_inject_prev_url") ||
       (location.hostname.includes("ttwars") ? "/resources" : "/dorf1.php");
+    let injectedCount = 0;
     try {
       const profileUrl = new URL(localStorage.getItem("lina_farmlist_inject_url") || "", location.origin);
       if (profileUrl.origin !== location.origin) {
@@ -259,21 +188,50 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
       }
 
       console.log(`[FarmList] Found ${farms.length} farms and ${lists.length} lists.`);
+      const slots = farms.map((farm, index) => {
+        const list = lists[Math.floor(index / 100)];
+        const listId = Number.parseInt(list.id, 10);
+        if (!Number.isSafeInteger(listId) || listId <= 0) {
+          throw new Error(`Invalid farm-list ID for "${list.name}".`);
+        }
+        return {
+          listId,
+          x: Number(farm.x),
+          y: Number(farm.y),
+          units: { t1: 10, t2: 0, t3: 0, t4: 0, t5: 0, t6: 0, t7: 0, t8: 0, t9: 0, t10: 0 },
+          active: true,
+          abandoned: false
+        };
+      });
+
       for (const list of lists) await clearFarmList(list);
 
-      for (let index = 0; index < farms.length; index++) {
-        const list = lists[Math.floor(index / 100)];
-        await addFarmToList(list, farms[index]);
-        if ((index + 1) % 10 === 0 || index === farms.length - 1) {
-          console.log(`[FarmList] Injected ${index + 1}/${farms.length}`);
+      const apiUrl = new URL("/api/v1/farm-list/slot", location.origin).href;
+      const batchSize = 20;
+      const totalBatches = Math.ceil(slots.length / batchSize);
+      for (let offset = 0; offset < slots.length; offset += batchSize) {
+        const batch = slots.slice(offset, offset + batchSize);
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ slots: batch }),
+          credentials: "include"
+        });
+        if (!response.ok) {
+          const details = await response.text().catch(() => "");
+          throw new Error(`Farm-list API rejected batch ${Math.floor(offset / batchSize) + 1}/${totalBatches} (HTTP ${response.status})${details ? `: ${details.slice(0, 300)}` : ""}.`);
         }
+        injectedCount += batch.length;
+        console.log(`[FarmList] API batch ${Math.floor(offset / batchSize) + 1}/${totalBatches} added ${injectedCount}/${slots.length}`);
+        if (offset + batchSize < slots.length) await sleep(1500);
       }
       localStorage.removeItem("lina_console_natar_farms");
-      alert(`تزریق کامل شد: ${farms.length} فارم در ${lists.length} لیست.`);
+      alert(`تزریق کامل شد: ${injectedCount} فارم در ${Math.ceil(injectedCount / 100)} لیست.`);
     } catch (error) {
       const details = error instanceof Error ? (error.message || error.stack || error.name) : String(error);
       console.error("[FarmList] Natar injection failed:", error);
-      alert(`تزریق کامل نشد: ${details}`);
+      const progress = injectedCount ? ` (تا اینجا ${injectedCount} فارم ثبت شده)` : "";
+      alert(`تزریق کامل نشد${progress}: ${details}`);
     } finally {
       localStorage.removeItem("lina_farmlist_inject_url");
       localStorage.removeItem("lina_farmlist_inject_prev_url");
