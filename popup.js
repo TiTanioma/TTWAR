@@ -112,8 +112,45 @@ const farmListMin = document.getElementById("farmListMin");
 const farmListMax = document.getElementById("farmListMax");
 const farmListRunNowBtn = document.getElementById("farmListRunNowBtn");
 async function loadFarmListSettings() { try { const cfg = await chrome.storage.local.get(["farmListEnabled", "farmListMinMin", "farmListMaxMin"]); if (farmListToggle) farmListToggle.checked = !!cfg.farmListEnabled; if (farmListStatus) farmListStatus.textContent = cfg.farmListEnabled ? "فعال" : "غیرفعال"; if (farmListMin) farmListMin.value = cfg.farmListMinMin || 2; if (farmListMax) farmListMax.value = cfg.farmListMaxMin || 3; } catch (e) { console.error("[Popup] farm list settings error:", e); } }
-if (farmListToggle) farmListToggle.addEventListener("change", async () => { const enabled = farmListToggle.checked; const min = Math.max(1, parseInt(farmListMin && farmListMin.value) || 2); const max = Math.max(1, parseInt(farmListMax && farmListMax.value) || 3); await chrome.storage.local.set({ farmListEnabled: enabled, farmListMinMin: min, farmListMaxMin: max }); if (farmListStatus) farmListStatus.textContent = enabled ? "فعال" : "غیرفعال"; });
-if (farmListRunNowBtn) farmListRunNowBtn.addEventListener("click", async () => { console.log("[Popup] farmListRunNow clicked"); try { const tabs = await chrome.tabs.query({ active: true, currentWindow: true }); if (!tabs.length) return; const r = await chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: "MAIN", func: () => { localStorage.setItem("lina_farmlist_next_run", "1"); localStorage.removeItem("lina_manual_stop"); localStorage.removeItem("lina_stop_now"); if (window.CombinedBot && window.CombinedBot.startCycle) { window.CombinedBot.startCycle(); return true; } return false; } }); console.log("[Popup] farm list start result:", r[0]?.result); } catch (e) { console.error("[Popup] farm list start error:", e); } });
+function getFarmListRange() {
+const min = Math.min(60, Math.max(1, Number.parseInt(farmListMin?.value, 10) || 2));
+const max = Math.min(60, Math.max(min, Number.parseInt(farmListMax?.value, 10) || 3));
+if (farmListMin) farmListMin.value = min;
+if (farmListMax) farmListMax.value = max;
+return { min, max };
+}
+async function saveFarmListSettings() {
+const { min, max } = getFarmListRange();
+const enabled = !!farmListToggle?.checked;
+try {
+await chrome.storage.local.set({
+farmListEnabled: enabled,
+farmListMinMin: min,
+farmListMaxMin: max
+});
+if (farmListStatus) farmListStatus.textContent = enabled ? "فعال" : "غیرفعال";
+} catch (e) {
+console.error("[Popup] farm list settings save error:", e);
+if (farmListStatus) farmListStatus.textContent = "خطا در ذخیره";
+throw e;
+}
+}
+let farmSettingsWriteTimer = null;
+if (farmListToggle) farmListToggle.addEventListener("change", saveFarmListSettings);
+for (const input of [farmListMin, farmListMax]) {
+if (!input) continue;
+input.addEventListener("input", () => {
+clearTimeout(farmSettingsWriteTimer);
+farmSettingsWriteTimer = setTimeout(() => {
+saveFarmListSettings().catch(() => {});
+}, 250);
+});
+input.addEventListener("change", () => {
+clearTimeout(farmSettingsWriteTimer);
+saveFarmListSettings().catch(() => {});
+});
+}
+if (farmListRunNowBtn) farmListRunNowBtn.addEventListener("click", async () => { console.log("[Popup] farmListRunNow clicked"); try { await saveFarmListSettings(); const tabs = await chrome.tabs.query({ active: true, currentWindow: true }); if (!tabs.length) return; const r = await chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: "MAIN", func: () => { localStorage.setItem("lina_farmlist_force_run", "1"); localStorage.removeItem("lina_manual_stop"); localStorage.removeItem("lina_stop_now"); if (window.CombinedBot && window.CombinedBot.startCycle) { window.CombinedBot.startCycle(); return true; } return false; } }); console.log("[Popup] farm list start result:", r[0]?.result); } catch (e) { console.error("[Popup] farm list start error:", e); } });
 await loadFarmListSettings();
 console.log("[Popup] initPopup done - buttons wired");
 } catch (e) { console.error("[Popup] initPopup error: " + e.message); }

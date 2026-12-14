@@ -24,16 +24,11 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
 
 
   async function scheduleNextRun() {
-    try {
-      const cfg = await chrome.storage?.local?.get?.(["farmListMinMin", "farmListMaxMin"]);
-      const min = Number(cfg?.farmListMinMin) || 2;
-      const max = Number(cfg?.farmListMaxMin) || 3;
-      const next = Date.now() + (min + Math.random() * (max - min)) * 60000;
-      localStorage.setItem("lina_farmlist_next_run", next.toString());
-      console.log("[FarmList] Next run at", new Date(next).toLocaleTimeString());
-    } catch (e) {
-      localStorage.setItem("lina_farmlist_next_run", (Date.now() + 3 * 60000).toString());
-    }
+    const min = Math.min(60, Math.max(1, Number(localStorage.getItem("lina_farmlist_min_min")) || 2));
+    const max = Math.max(min, Math.min(60, Number(localStorage.getItem("lina_farmlist_max_min")) || 3));
+    const next = Date.now() + (min + Math.random() * (max - min)) * 60000;
+    localStorage.setItem("lina_farmlist_next_run", next.toString());
+    console.log("[FarmList] Next run at", new Date(next).toLocaleTimeString());
   }
 
 
@@ -193,18 +188,7 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
       await sleep(250);
 
 
-      // کلیک معمولی
       startBtn.click();
-
-
-      // کلیک با event واقعی (بعضی سرورها بهتر جواب می‌دن)
-      startBtn.dispatchEvent(new MouseEvent("click", { 
-        bubbles: true, 
-        cancelable: true, 
-        view: window 
-      }));
-
-
       await sleep(2200);
     } catch (e) {
       console.error("[FarmList] Click error:", e);

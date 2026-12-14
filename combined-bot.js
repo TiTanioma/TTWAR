@@ -51,6 +51,26 @@ const humanDelay = (min, max) => sleep(rand(min, max));
   const WATCHDOG_MS = 60000;
   const ADVENTURE_INTERVAL = 60000;
   const ADVENTURE_CHECK_KEY = "lina_adventure_last_check";
+  let farmSettingsRequestId = 0;
+  function getFarmListSettings() {
+    return new Promise((resolve, reject) => {
+      const requestId = `farm-${Date.now()}-${++farmSettingsRequestId}`;
+      const timeout = setTimeout(() => {
+        window.removeEventListener("message", onResponse);
+        reject(new Error("Farm-list settings bridge did not respond"));
+      }, 1500);
+      function onResponse(event) {
+        if (event.source !== window || event.origin !== location.origin) return;
+        if (event.data?.type !== "lina-farm-settings-response" || event.data.requestId !== requestId) return;
+        clearTimeout(timeout);
+        window.removeEventListener("message", onResponse);
+        if (event.data.error) reject(new Error(event.data.error));
+        else resolve(event.data.settings);
+      }
+      window.addEventListener("message", onResponse);
+      window.postMessage({ type: "lina-farm-settings-request", requestId }, location.origin);
+    });
+  }
 
 
   // ─── Dorf2 Pattern (U01 - Roman) - ADD-ONLY ───
@@ -1031,26 +1051,27 @@ const humanDelay = (min, max) => sleep(rand(min, max));
       if (localStorage.getItem("lina_manual_stop") === "1") return false;
       if (!isDorfPage()) return false;
 
-
-      let cfg;
-      try {
-        cfg = await chrome.storage?.local?.get?.(["farmListEnabled", "farmListMinMin", "farmListMaxMin"]);
-      } catch (e) { return false; }
-      if (!cfg || !cfg.farmListEnabled) return false;
-
-
-      const min = Number(cfg.farmListMinMin) || 2;
-      const max = Number(cfg.farmListMaxMin) || 3;
+      const forced = localStorage.getItem("lina_farmlist_force_run") === "1";
+      const cfg = await getFarmListSettings();
+      if (!cfg.farmListEnabled && !forced) {
+        localStorage.removeItem("lina_farmlist_next_run");
+        return false;
+      }
+      const min = Math.min(60, Math.max(1, Number(cfg.farmListMinMin) || 2));
+      const max = Math.max(min, Math.min(60, Number(cfg.farmListMaxMin) || 3));
+      localStorage.setItem("lina_farmlist_min_min", String(min));
+      localStorage.setItem("lina_farmlist_max_min", String(max));
 
 
       let next = parseInt(localStorage.getItem("lina_farmlist_next_run") || "0");
-      if (!next) {
+      if (forced) {
+        localStorage.removeItem("lina_farmlist_force_run");
+      } else if (!next) {
         const scheduled = Date.now() + (min + Math.random() * (max - min)) * 60000;
         localStorage.setItem("lina_farmlist_next_run", scheduled.toString());
         log(`🚜 Farm list first scheduled in ~${Math.round((scheduled - Date.now()) / 60000)} min`);
         return false;
-      }
-      if (Date.now() < next) return false;
+      } else if (Date.now() < next) return false;
 
 
       log(`🚜 Farm list due — triggering`);
@@ -1065,6 +1086,7 @@ const humanDelay = (min, max) => sleep(rand(min, max));
       window.location.href = "/build.php?tt=99&id=39";
       return true;
     } catch (e) {
+      log(`⚠️ Farm-list check failed: ${e.message}`);
       return false;
     }
   }

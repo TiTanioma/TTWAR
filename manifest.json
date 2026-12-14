@@ -13,6 +13,10 @@
         "run_at": "document_start"
     }, {
         "matches": ["https://*.ttwars.com/*", "https://*.travian.com/*"],
+        "js": ["farm-list-settings-bridge.js"],
+        "run_at": "document_start"
+    }, {
+        "matches": ["https://*.ttwars.com/*", "https://*.travian.com/*"],
         "js": ["combined-bot.js", "simple-remover.js", "custom-adventure.js", "farm-list-handler.js"],
         "run_at": "document_idle",
         "world": "MAIN"
