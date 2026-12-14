@@ -1070,12 +1070,15 @@ const humanDelay = (min, max) => sleep(rand(min, max));
 
 
       let next = parseInt(localStorage.getItem("lina_farmlist_next_run") || "0");
+      const staleDeadline = next > Date.now() + max * 60000 + 1000;
       if (forced) {
         localStorage.removeItem("lina_farmlist_force_run");
-      } else if (!next || rangeChanged) {
+      } else if (!next || rangeChanged || staleDeadline) {
         const scheduled = Date.now() + (min + Math.random() * (max - min)) * 60000;
         localStorage.setItem("lina_farmlist_next_run", scheduled.toString());
-        const reason = rangeChanged ? "interval changed" : "first run";
+        const reason = rangeChanged
+          ? "interval changed"
+          : staleDeadline ? "stale deadline reset" : "first run";
         log(`🚜 Farm list ${reason} — next run in ~${Math.round((scheduled - Date.now()) / 60000)} min`);
         return false;
       } else if (Date.now() < next) return false;
