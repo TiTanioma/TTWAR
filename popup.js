@@ -112,6 +112,7 @@ const farmListMin = document.getElementById("farmListMin");
 const farmListMax = document.getElementById("farmListMax");
 const farmListRunNowBtn = document.getElementById("farmListRunNowBtn");
 const farmNatarUrl = document.getElementById("farmNatarUrl");
+const farmNatarInjectBtn = document.getElementById("farmNatarInjectBtn");
 async function loadFarmListSettings() { try { const cfg = await chrome.storage.local.get(["farmListEnabled", "farmListMinMin", "farmListMaxMin", "farmNatarUrl"]); if (farmListToggle) farmListToggle.checked = !!cfg.farmListEnabled; if (farmListStatus) farmListStatus.textContent = cfg.farmListEnabled ? "فعال" : "غیرفعال"; if (farmListMin) farmListMin.value = cfg.farmListMinMin || 2; if (farmListMax) farmListMax.value = cfg.farmListMaxMin || 3; if (farmNatarUrl) farmNatarUrl.value = cfg.farmNatarUrl || ""; } catch (e) { console.error("[Popup] farm list settings error:", e); } }
 function getFarmListRange() {
 const min = Math.min(60, Math.max(1, Number.parseInt(farmListMin?.value, 10) || 2));
@@ -149,6 +150,36 @@ try {
 await chrome.storage.local.set({ farmNatarUrl: farmNatarUrl.value.trim() });
 } catch (e) {
 console.error("[Popup] Natar farm URL save error:", e);
+}
+});
+if (farmNatarInjectBtn) farmNatarInjectBtn.addEventListener("click", async () => {
+const profileUrl = farmNatarUrl?.value.trim();
+if (!profileUrl) return alert("اول آدرس صفحه ناتارهای فارم را وارد کنید.");
+try {
+const parsedProfileUrl = new URL(profileUrl);
+const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+if (!tabs[0]?.id || !tabs[0].url) throw new Error("صفحه‌ی بازی باز نیست.");
+if (new URL(tabs[0].url).origin !== parsedProfileUrl.origin) {
+throw new Error("آدرس پروفایل ناتار باید روی همان سرورِ صفحه‌ی بازی باشد.");
+}
+if (!confirm("هدف‌های قبلیِ لیست‌های فارم پاک می‌شوند و فارم‌های صفحه‌ی ناتار از نو اضافه می‌شوند. ادامه می‌دهید؟")) return;
+await chrome.storage.local.set({ farmNatarUrl: profileUrl });
+const result = await chrome.scripting.executeScript({
+target: { tabId: tabs[0].id },
+world: "MAIN",
+args: [profileUrl],
+func: (url) => {
+localStorage.setItem("lina_farmlist_inject_requested", "1");
+localStorage.setItem("lina_farmlist_inject_url", url);
+localStorage.setItem("lina_farmlist_inject_prev_url", location.href);
+window.location.href = "/build.php?tt=99&id=39";
+return true;
+}
+});
+console.log("[Popup] Natar farm injection requested:", result[0]?.result);
+} catch (e) {
+console.error("[Popup] Natar farm injection error:", e);
+alert("تزریق شروع نشد: " + e.message);
 }
 });
 if (farmListRunNowBtn) farmListRunNowBtn.addEventListener("click", async () => { console.log("[Popup] farmListRunNow clicked"); try { await saveFarmListSettings(); const tabs = await chrome.tabs.query({ active: true, currentWindow: true }); if (!tabs.length) return; const r = await chrome.scripting.executeScript({ target: { tabId: tabs[0].id }, world: "MAIN", func: () => { localStorage.setItem("lina_farmlist_force_run", "1"); localStorage.removeItem("lina_manual_stop"); localStorage.removeItem("lina_stop_now"); if (window.CombinedBot && window.CombinedBot.startCycle) { window.CombinedBot.startCycle(); return true; } return false; } }); console.log("[Popup] farm list start result:", r[0]?.result); } catch (e) { console.error("[Popup] farm list start error:", e); } });

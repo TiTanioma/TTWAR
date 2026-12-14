@@ -7,11 +7,18 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
   if (window.__FARMLIST_HANDLER_LOADED__) return;
   window.__FARMLIST_HANDLER_LOADED__ = true;
 
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
   const params = new URLSearchParams(location.search);
   const isFarmListPage = location.pathname.includes("/build.php") && params.get("tt") === "99";
   if (!isFarmListPage) return;
 
+  const isInjectionRequested = localStorage.getItem("lina_farmlist_inject_requested") === "1";
+  if (isInjectionRequested) {
+    localStorage.removeItem("lina_farmlist_inject_requested");
+    runNatarInjection();
+    return;
+  }
 
   if (localStorage.getItem("lina_paused_for_farmlist") !== "1") {
     console.log("[FarmList] Not triggered by bot — ignoring");
@@ -20,7 +27,196 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
 
 
   console.log("[FarmList] 🎯 Activated on farm list page:", location.href);
-  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  async function waitFor(getValue, timeoutMs = 10000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const value = getValue();
+      if (value) return value;
+      await sleep(100);
+    }
+    throw new Error("Timed out waiting for the farm-list page.");
+  }
+
+  function parseNatarFarms(html) {
+    const profile = new DOMParser().parseFromString(html, "text/html");
+    const farms = [];
+    const seen = new Set();
+    for (const row of profile.querySelectorAll("tr")) {
+      const text = (row.textContent || "")
+        .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+        .replace(/\u2212/g, "-")
+        .replace(/\s+/g, " ")
+        .trim();
+      const name = text.match(/\bFarm\s*[-–—]\s*\d+\b/i)?.[0];
+      const coords = text.match(/\(\s*(-?\d+)\s*\|\s*(-?\d+)\s*\)/);
+      if (!name || !coords) continue;
+      const key = `${coords[1]}|${coords[2]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      farms.push({ name, x: coords[1], y: coords[2] });
+    }
+    if (!farms.length) throw new Error("No Farm villages with coordinates were found on the Natar profile.");
+    return farms;
+  }
+
+  function getFarmLists() {
+    return Array.from(document.querySelectorAll("#rallyPointFarmList .farmListWrapper"))
+      .map((wrapper) => {
+        const drag = wrapper.querySelector(".farmListHeader .dragAndDrop[data-list]");
+        const id = drag?.getAttribute("data-list");
+        const name = wrapper.querySelector(".farmListName .name")?.textContent.trim();
+        if (!id || !name) return null;
+        return { id, name };
+      })
+      .filter(Boolean);
+  }
+
+  function getFarmListWrapper(listId) {
+    const drag = document.querySelector(`#rallyPointFarmList .dragAndDrop[data-list="${listId}"]`);
+    return drag?.closest(".farmListWrapper") || null;
+  }
+
+  function getFarmTargetCount(wrapper) {
+    const counter = wrapper.querySelector("td.addTarget")?.textContent
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+      .match(/(\d+)\s*\/\s*100/);
+    return counter ? Number(counter[1]) : wrapper.querySelectorAll("tbody tr.slot").length;
+  }
+
+  async function expandFarmList(list) {
+    const wrapper = getFarmListWrapper(list.id);
+    if (!wrapper) throw new Error(`Could not find farm list "${list.name}".`);
+    if (!wrapper.classList.contains("collapsed")) return;
+    const toggle = wrapper.querySelector(".farmListHeader a.expandCollapse");
+    if (!toggle) throw new Error(`Could not expand farm list "${list.name}".`);
+    toggle.click();
+    await waitFor(() => !getFarmListWrapper(list.id)?.classList.contains("collapsed"));
+  }
+
+  async function clearFarmList(list) {
+    await expandFarmList(list);
+    let wrapper = getFarmListWrapper(list.id);
+    let rows = getFarmTargetCount(wrapper);
+    if (!rows) return;
+    await waitFor(() => {
+      wrapper = getFarmListWrapper(list.id);
+      return wrapper?.querySelectorAll("tbody tr.slot").length === rows;
+    });
+
+    const selectAll = wrapper.querySelector(`input[data-farm-list-id="${list.id}"][data-check-all="true"]`);
+    if (!selectAll) throw new Error(`Could not select targets in "${list.name}".`);
+    if (!selectAll.checked) selectAll.click();
+
+    const menuButton = wrapper.querySelector(".farmListFooter .openContextMenu");
+    if (!menuButton) throw new Error(`Could not open the target menu in "${list.name}".`);
+    menuButton.click();
+    const deleteButton = await waitFor(() =>
+      document.querySelector('button.entry.delete[title="Delete selected target(s)"]')
+    );
+    deleteButton.click();
+
+    const confirmButton = await new Promise((resolve) => {
+      const started = Date.now();
+      const check = () => {
+        const dialog = document.querySelector(".dialogWrapper #dialogContent");
+        const button = dialog && Array.from(dialog.querySelectorAll("button"))
+          .find((candidate) => /^delete\b/i.test(candidate.textContent.trim()));
+        if (button) return resolve(button);
+        if (Date.now() - started >= 700) return resolve(null);
+        setTimeout(check, 50);
+      };
+      check();
+    });
+    if (confirmButton) confirmButton.click();
+
+    await waitFor(() => {
+      wrapper = getFarmListWrapper(list.id);
+      return wrapper && getFarmTargetCount(wrapper) === 0 &&
+        wrapper.querySelectorAll("tbody tr.slot").length === 0;
+    }, 15000);
+    console.log(`[FarmList] Cleared ${list.name}`);
+  }
+
+  function setFieldValue(field, value) {
+    const prototype = field instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(prototype, "value").set;
+    setter.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  async function addFarmToList(list, farm) {
+    await expandFarmList(list);
+    let wrapper = getFarmListWrapper(list.id);
+    const addTarget = wrapper?.querySelector("td.addTarget a:not(.disabled)");
+    if (!addTarget) throw new Error(`No free target slot is available in "${list.name}".`);
+    addTarget.click();
+
+    const form = await waitFor(() => document.querySelector("#farmListTargetForm"));
+    const listSelector = form.querySelector('select[name="listId"]');
+    const xField = form.querySelector('input[name="x"]');
+    const yField = form.querySelector('input[name="y"]');
+    const saveButton = form.querySelector("button.save");
+    if (!listSelector || !xField || !yField || !saveButton) {
+      throw new Error("The Add target form does not match the expected fields.");
+    }
+
+    setFieldValue(listSelector, list.id);
+    setFieldValue(xField, farm.x);
+    setFieldValue(yField, farm.y);
+
+    await waitFor(() => !saveButton.disabled);
+    const countBefore = getFarmTargetCount(wrapper);
+    saveButton.click();
+    await waitFor(() =>
+      !document.querySelector("#farmListTargetForm") &&
+      (wrapper = getFarmListWrapper(list.id)) && getFarmTargetCount(wrapper) === countBefore + 1,
+      15000
+    );
+  }
+
+  async function runNatarInjection() {
+    const previousUrl = localStorage.getItem("lina_farmlist_inject_prev_url") ||
+      (location.hostname.includes("ttwars") ? "/resources" : "/dorf1.php");
+    try {
+      const profileUrl = new URL(localStorage.getItem("lina_farmlist_inject_url") || "", location.origin);
+      if (profileUrl.origin !== location.origin) {
+        throw new Error("The Natar profile must be on the current game server.");
+      }
+
+      console.log("[FarmList] Fetching Natar profile:", profileUrl.href);
+      const response = await fetch(profileUrl.href, { credentials: "same-origin" });
+      if (!response.ok) throw new Error(`Natar profile request failed (${response.status}).`);
+      const farms = parseNatarFarms(await response.text());
+      const lists = getFarmLists();
+      if (!lists.length) throw new Error("No farm lists were found on this page.");
+      if (lists.length * 100 < farms.length) {
+        throw new Error(`There are ${farms.length} farms but only ${lists.length} lists. Create at least ${Math.ceil(farms.length / 100)} lists, then retry.`);
+      }
+
+      console.log(`[FarmList] Found ${farms.length} farms and ${lists.length} lists.`);
+      for (const list of lists) await clearFarmList(list);
+
+      for (let index = 0; index < farms.length; index++) {
+        const list = lists[Math.floor(index / 100)];
+        await addFarmToList(list, farms[index]);
+        if ((index + 1) % 10 === 0 || index === farms.length - 1) {
+          console.log(`[FarmList] Injected ${index + 1}/${farms.length}`);
+        }
+      }
+      alert(`تزریق کامل شد: ${farms.length} فارم در ${lists.length} لیست.`);
+    } catch (error) {
+      console.error("[FarmList] Natar injection failed:", error);
+      alert(`تزریق کامل نشد: ${error.message}`);
+    } finally {
+      localStorage.removeItem("lina_farmlist_inject_url");
+      localStorage.removeItem("lina_farmlist_inject_prev_url");
+      window.location.href = previousUrl;
+    }
+  }
 
 
   async function scheduleNextRun() {
