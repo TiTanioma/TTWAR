@@ -135,18 +135,11 @@ if (farmListStatus) farmListStatus.textContent = "خطا در ذخیره";
 throw e;
 }
 }
-let farmSettingsWriteTimer = null;
 if (farmListToggle) farmListToggle.addEventListener("change", saveFarmListSettings);
 for (const input of [farmListMin, farmListMax]) {
 if (!input) continue;
-input.addEventListener("input", () => {
-clearTimeout(farmSettingsWriteTimer);
-farmSettingsWriteTimer = setTimeout(() => {
-saveFarmListSettings().catch(() => {});
-}, 250);
-});
+input.addEventListener("focus", () => input.select());
 input.addEventListener("change", () => {
-clearTimeout(farmSettingsWriteTimer);
 saveFarmListSettings().catch(() => {});
 });
 }
