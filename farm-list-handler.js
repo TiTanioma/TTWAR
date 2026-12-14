@@ -176,6 +176,13 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
       throw new Error("The Add target form does not match the expected fields.");
     }
 
+    await waitFor(() =>
+      Array.from(listSelector.options).some((option) => !option.disabled && option.value),
+      15000
+    ).catch(() => {
+      throw new Error("The Add target form did not load its farm-list options.");
+    });
+
     const listOption = getFarmListOption(listSelector, list);
     if (!listOption) {
       const availableLists = Array.from(listSelector.options)
