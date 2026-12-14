@@ -148,6 +148,18 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
     field.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  function getFarmListOption(select, list) {
+    const options = Array.from(select.options).filter((option) => !option.disabled && option.value);
+    const listId = String(list.id);
+    const normalize = (value) => value
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLocaleLowerCase();
+    return options.find((option) => option.value === listId) ||
+      options.find((option) => normalize(option.textContent) === normalize(list.name));
+  }
+
   async function addFarmToList(list, farm) {
     await expandFarmList(list);
     let wrapper = getFarmListWrapper(list.id);
@@ -164,11 +176,24 @@ console.log("🚜 [farm-list-handler.js] Loaded (v1.1)");
       throw new Error("The Add target form does not match the expected fields.");
     }
 
-    setFieldValue(listSelector, list.id);
+    const listOption = getFarmListOption(listSelector, list);
+    if (!listOption) {
+      const availableLists = Array.from(listSelector.options)
+        .map((option) => `${option.textContent.trim()} (${option.value})`)
+        .join(", ");
+      throw new Error(`Could not match "${list.name}" to an Add target list. Available: ${availableLists || "none"}.`);
+    }
+
+    setFieldValue(listSelector, listOption.value);
     setFieldValue(xField, farm.x);
     setFieldValue(yField, farm.y);
 
-    await waitFor(() => !saveButton.disabled);
+    await waitFor(() =>
+      listSelector.value === listOption.value &&
+      xField.value === String(farm.x) &&
+      yField.value === String(farm.y) &&
+      !saveButton.disabled
+    );
     const countBefore = getFarmTargetCount(wrapper);
     saveButton.click();
     await waitFor(() =>
