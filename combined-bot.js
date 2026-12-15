@@ -770,11 +770,10 @@ const humanDelay = (min, max) => sleep(rand(min, max));
       // فقط سفارت (18) و کرانی (23) ممنوع است
       if (gid === "18" || gid === "23" || href.includes("gid=18") || href.includes("gid=23")) return;
       
-      // چک کردن اینکه ساختمان ساخته شده و در حال ساخت نیست (داشتن کلاس good و level)
-      const innerGood = slotDiv.querySelector('.good.level') || (isGoodLevel(slotDiv) ? slotDiv : null);
+      // فقط ساختمانی که نشانگر دقیق ارتقای سبز را دارد باید قبل از اسلات خالی انتخاب شود.
+      const innerGood = slotDiv.querySelector('a.level.colorLayer.good');
       if (!innerGood) return; 
       
-      if (Date.now() < parseInt(localStorage.getItem(`skip_slot_${getCurrentVillageId()}_${sid}`) || "0")) return; 
       if (map.has(sid)) return;
       
       const lvl = extractLevel(innerGood) || extractLevel(slotDiv);
