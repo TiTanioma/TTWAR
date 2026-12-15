@@ -1202,18 +1202,30 @@ const humanDelay = (min, max) => sleep(rand(min, max));
             const slotId = Number(building.id);
             return slotId >= 19 && slotId <= 40 && Number.isFinite(building.level);
           });
-        if (greenBuildings.length) {
-          greenBuildings.sort((a, b) => a.level - b.level);
-          const target = greenBuildings[0];
-          log(`🎯 Green upgrade first: slot ${target.id} (lvl ${target.level}; found ${greenBuildings.length})`);
-          if (!isActive()) return;
+        if (!greenBuildings.length) {
+          log("🟢 No green upgrades; checking completion and moving to next village");
+          await checkVillageCompletion(vid, "dorf2");
+          goNextVillage();
+          return;
+        }
+
+        log(`🟢 Found ${greenBuildings.length} green buildings; checking village pattern`);
+        const scan = scanDorf2Once();
+        if (scan.buildable.length) {
+          const target = scan.buildable[0];
+          log(`🧩 Pattern priority: build ${target.name || `gid ${target.gid}`} in empty slot ${target.id}`);
+          setPatternPending({ vid, slot: target.id, gid: target.gid, name: target.name, ts: Date.now() });
           stopWatchdog();
           await navTo(`/build.php?id=${target.id}`);
           return;
         }
-        log("🟢 No green upgrades; checking completion and moving to next village");
-        await checkVillageCompletion(vid, "dorf2");
-        goNextVillage();
+
+        greenBuildings.sort((a, b) => a.level - b.level);
+        const target = greenBuildings[0];
+        log(`🎯 No pattern building available; upgrading green slot ${target.id} (lvl ${target.level})`);
+        if (!isActive()) return;
+        stopWatchdog();
+        await navTo(`/build.php?id=${target.id}`);
         return;
       }
 
