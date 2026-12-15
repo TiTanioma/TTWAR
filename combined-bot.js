@@ -1198,11 +1198,20 @@ const humanDelay = (min, max) => sleep(rand(min, max));
           return;
         }
 
-        const greenBuildings = analyzeBuildings();
+        const greenBuildings = [...document.querySelectorAll('a.level.colorLayer.good[href*="build.php?id="]')]
+          .map(element => {
+            const href = element.getAttribute("href");
+            const slotId = new URL(href, location.origin).searchParams.get("id");
+            return { id: slotId, level: extractLevel(element), element };
+          })
+          .filter(building => {
+            const slotId = Number(building.id);
+            return slotId >= 19 && slotId <= 40 && Number.isFinite(building.level);
+          });
         if (greenBuildings.length) {
           greenBuildings.sort((a, b) => a.level - b.level);
           const target = greenBuildings[0];
-          log(`🎯 Green upgrade first: slot ${target.id} (lvl ${target.level})`);
+          log(`🎯 Green upgrade first: slot ${target.id} (lvl ${target.level}; found ${greenBuildings.length})`);
           if (!isActive()) return;
           stopWatchdog();
           await navTo(`/build.php?id=${target.id}`);
