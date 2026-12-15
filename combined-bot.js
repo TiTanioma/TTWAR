@@ -1191,12 +1191,6 @@ const humanDelay = (min, max) => sleep(rand(min, max));
       if (isDorf2Page()) {
         s.currentPage = "dorf2";
         setState(s);
-        await checkVillageCompletion(vid, "dorf2");
-        vs = getVillageSettings()[vid] || vs;
-        if (!vs.dorf2) {
-          goNextVillage();
-          return;
-        }
 
         const greenBuildings = [...document.querySelectorAll('a.level.colorLayer.good[href*="build.php?id="]')]
           .map(element => {
@@ -1217,29 +1211,8 @@ const humanDelay = (min, max) => sleep(rand(min, max));
           await navTo(`/build.php?id=${target.id}`);
           return;
         }
-        log("🟢 No green upgrades; checking buildable empty slots");
-        
-        // ─── منطق نهایی Dorf2 (قفل‌شده): یه اسکن = هر دو لیست ───
-        const scan = scanDorf2Once();
-        log(`🧩 Dorf2 scan: buildable=[{scan.unlockers.map(u=>u.id).join(',')}] locked=[${scan.locked.map(l=>l.id).join(',')}]`);
-        if (scan.buildable.length) {
-          const target = scan.buildable[0];
-          log(`🧩 Pattern: اسلات خالی قابل ساخت ${target.id} -> gid ${target.gid}`);
-          setPatternPending({ vid, slot: target.id, gid: target.gid, ts: Date.now() });
-          stopWatchdog();
-          await navTo(`/build.php?id=${target.id}`);
-          return;
-        }
-        if (scan.unlockers.length) {
-          // اولویت با قفل‌گشایی که کمترین لول رو داره (زودتر باز می‌کنه)
-          scan.unlockers.sort((a,b)=>a.level-b.level);
-          const target = scan.unlockers[0];
-          log(`🧩 Pattern: هیچ اسلات قابل‌ساختی نیست، قفل‌گشا رو آپگرید می‌کنم: اسلات ${target.id} (lvl ${target.level})`);
-          stopWatchdog();
-          await navTo(`/build.php?id=${target.id}`);
-          return;
-        }
-        // اگر هیچ آپگرید سبز یا اسلات خالیِ قابل‌ساختی نبود، برو دهکده بعد.
+        log("🟢 No green upgrades; checking completion and moving to next village");
+        await checkVillageCompletion(vid, "dorf2");
         goNextVillage();
         return;
       }
